@@ -365,19 +365,44 @@ function showResults(){
   $("start").disabled = true;
 }
 
+const DIACRITIC = {"ā":"a","č":"c","ē":"e","ģ":"g","ī":"i","ķ":"k","ļ":"l","ņ":"n","š":"s","ū":"u","ž":"z"};
+const DEAD_KEYS = ["Dead", "'", "´", "`"];
+let deadPending = false;
+
 document.addEventListener("keydown", e=>{
   if(!running) return;
   if(e.ctrlKey || e.metaKey || e.altKey) return;
-  if(e.key === "Backspace"){ if(pos>0){ pos--; typed.pop(); render(); } e.preventDefault(); return; }
-  if(e.key.length !== 1) return;
+  if(e.repeat){ e.preventDefault(); return; }             // turēts taustiņš netiek skaitīts vairākkārt
+  if(e.key === "Backspace"){ if(pos>0){ pos--; typed.pop(); render(); } deadPending = false; e.preventDefault(); return; }
+
+  const expected = text[pos];
+  const expLow = expected.toLowerCase();
+  const expDiac = DIACRITIC[expLow];
+
+  // Ķepiņu taustiņš: dažās klaviatūrās tas ir "Dead", citās uzreiz dod apostrofu — abos gadījumos to neskaitām kā burtu.
+  if(DEAD_KEYS.indexOf(e.key) >= 0){
+    e.preventDefault();
+    deadPending = true;
+    return;
+  }
+  const k = e.key.normalize("NFC");
+  if(k.length !== 1) return;
   e.preventDefault();
 
   if(!tStart){ tStart = Date.now(); clearInterval(timer); timer = setInterval(tick, 500); }
 
-  const ok = e.key === text[pos];
+  let ok = (k === expected);
+  // Ja klaviatūra neapvieno ķepiņu ar burtu: ķepiņa + pareizais bāzes burts = pareizi
+  if(!ok && deadPending && expDiac){
+    ok = (expected === expLow) ? (k === expDiac) : (k === expDiac.toUpperCase());
+  }
+  deadPending = false;
+
   typed.push(ok); if(ok) hits++; else miss++;
   pos++;
   tick();
+  if(!ok && e.getModifierState && e.getModifierState("CapsLock") && k.toLowerCase() === expLow)
+    $("msg").textContent = "Ieslēgts Caps Lock! Izslēdz to.";
   if(pos >= text.length){ render(); finishText(); return; }
   render();
 });
