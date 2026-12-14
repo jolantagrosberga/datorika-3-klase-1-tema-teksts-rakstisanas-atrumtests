@@ -111,7 +111,8 @@ footer .cred b{display:block;color:#1F4E79;font-size:13px}
 
   <div class="kbhelp">
     <span><b>Garumzīme vai mīkstinājums:</b> spied ķepiņu taustiņu
-      <span class="minikey"><i>&#34;</i><i>&#39;</i></span> (pie <kbd>Enter</kbd>), atlaid un tad burtu</span>
+      <span class="minikey"><i>&#34;</i><i>&#39;</i></span> (pie <kbd>Enter</kbd>), atlaid un tad burtu,
+      vai turi <kbd>AltGr</kbd> un spied burtu</span>
     <span><b>Lielais burts:</b> turi <kbd>Shift</kbd> un spied burtu</span>
   </div>
 
@@ -371,7 +372,10 @@ let deadPending = false;
 
 document.addEventListener("keydown", e=>{
   if(!running) return;
-  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  /* AltGr (latviešu QWERTY: AltGr+a = ā) Windows dod ctrlKey+altKey — to nedrīkst ignorēt */
+  const altGr = (e.ctrlKey && e.altKey) ||
+                (e.getModifierState && e.getModifierState("AltGraph"));
+  if((e.ctrlKey || e.metaKey || e.altKey) && !altGr) return;
   if(e.repeat){ e.preventDefault(); return; }             // turēts taustiņš netiek skaitīts vairākkārt
   if(e.key === "Backspace"){ if(pos>0){ pos--; typed.pop(); render(); } deadPending = false; e.preventDefault(); return; }
 
